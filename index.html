@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einfädeln an der Baustelle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technisches Werkzeug für einen Verkehrsplaner, ruhig und exakt
+   IDEA Autobahn-Baustelle: blaue Wegweiser-Tafel, gelbe Baustellenmarkierung, rot-weiße Leitbaken
+   PICTURE die laufende Fahrbahn mit Fahrzeugen, Bremslichtern und Blinkern, darunter die 4-km-Übersicht
+   COLOUR Autobahnblau #1b4f9c als Tafel, Asphalt #3a4048, Baustellengelb #f2c200, Bakenrot #d62d20; Grund weiß / Nacht #111418
+   TYPE Barlow Semi Condensed (Beschilderungscharakter) + Barlow
+   LAYOUT blaue Kopftafel, Fahrbahn über volle Breite, darunter Regler links und Vergleich rechts; Handy: gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#15191e,#e8ecf1);--muted:light-dark(#56606b,#9aa5b1);--line:light-dark(#d9dee4,#2a3138);--panel:light-dark(#f4f6f8,#181d22);--blue:#1b4f9c;--yellow:#f2c200;--red:#d62d20;--zip:#3d7be0;--zipdrv:light-dark(#8d99a6,#e9edf2);--early:#14a3b8;--late:#f0801a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+.tafel{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;border-bottom:4px solid var(--yellow)}
+.tafel h1{font-size:clamp(30px,4.2vw,46px);text-wrap:balance}
+.tafel p{margin:6px 0 0;max-width:62ch;color:#dbe6f7;font-size:16px}
+.run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clock{font:600 22px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:7.2em}
+.clock small{display:block;font:500 13px Barlow,sans-serif;color:#c3d3ec}
+button,select,input{font:inherit}
+.btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;cursor:pointer;font-weight:600}
+.btn:hover{background:#ffffff26}.btn[aria-pressed=true]{background:#fff;color:var(--blue)}
+.btn:focus-visible,.seg button:focus-visible,.chip:focus-visible,.tab:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.speed{display:flex;border-radius:6px;overflow:hidden;border:1px solid #ffffff55}
+.speed .btn{border:0;border-radius:0;min-width:46px;padding:0 8px}
+.band{padding:18px max(4vw,16px)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tab{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center}
+.tab b{font-family:"Barlow Semi Condensed",sans-serif;font-size:18px}
+.tab span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tab i{width:12px;height:12px;border-radius:3px;flex:none}
+.tab[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.sites{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.sites[hidden]{display:none}
+.sites button{min-height:40px;padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:14px;text-align:left}
+.sites button[aria-pressed=true]{border-color:var(--yellow);box-shadow:inset 0 -3px 0 var(--yellow);font-weight:600}
+.sites button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.fig{position:relative;border-radius:8px;overflow:hidden;background:#1d2227}
+.fig canvas{display:block;width:100%;height:100%}
+#road-box{height:200px}#ov-box{height:64px;margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--muted);margin-top:10px}
+.legend span{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.legend i{display:inline-block;width:18px;height:9px;border-radius:2px}
+.status{margin:8px 0 0;font-size:15px;min-height:1.5em}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel h2{font-size:24px;margin-bottom:10px}
+.field{margin:0 0 16px}
+.field>label,.field>.lab{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px;margin-bottom:6px}
+.field output{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.field small{display:block;color:var(--muted);font-size:13px;margin-top:4px;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:28px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;border-left:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.chips{display:grid;gap:6px}
+.chip{min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.chip span{font-weight:500;color:var(--muted);white-space:nowrap}
+.chip em{font-style:normal}
+.chip[aria-pressed=true]{background:repeating-linear-gradient(135deg,#d62d20 0 6px,#fff 6px 12px) left/16px 100% no-repeat,light-dark(#fde8e6,#3b1d1b);padding-left:26px;border-color:var(--red)}
+.chip[aria-pressed=true] em{color:light-dark(#a61b12,#ff9b92)}
+.chip:disabled{opacity:.55;cursor:not-allowed}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer;font-size:14px}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+input[type=number]{width:7em;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-family:"Barlow Semi Condensed",sans-serif;font-size:17px}
+thead th i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+td.best{font-weight:700;background:light-dark(#fff1b8,#3d3510)}
+td small,th small{color:var(--muted);font-weight:400}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.chart h3,.tsd h3{font-size:18px;margin-bottom:6px}
+.chart svg{display:block;width:100%;height:170px}
+svg text{font:13px Barlow,sans-serif;fill:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+#tsd-box{height:300px}
+.note{color:var(--muted);font-size:14px;margin:6px 0 0}
+.hist .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.hist .bar{display:flex;height:16px;background:var(--panel);border-radius:3px;overflow:hidden}
+.hist .bar i{display:block;height:100%}
+.hist .row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.notes{columns:2 380px;column-gap:32px}
+.notes h2{font-size:26px;column-span:all;margin-bottom:8px}
+.notes h3{font-size:18px;margin:12px 0 4px}
+.notes p,.notes li{font-size:16px;max-width:70ch}
+.notes ul{padding-left:20px;margin:4px 0}
+a{color:var(--zip)}
+@media(max-width:900px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.charts{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.tafel p{font-size:15px}.tab b{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="tafel">
+  <div>
+    <h1>Einfädeln an der Baustelle</h1>
+    <p>Reißverschluss, frühes und spätes Einfädeln laufen parallel mit identischem Zufluss. So zeigen sich Bremswellen, Halte und Rückstau direkt im Vergleich.</p>
+  </div>
+  <div class="run">
+    <div class="clock" id="clock">00:00<small>Simulationszeit</small></div>
+    <button class="btn" id="play" type="button" aria-pressed="false">Pause</button>
+    <div class="speed" role="group" aria-label="Zeitraffer" id="speed"></div>
+    <button class="btn" id="restart" type="button">Neu starten</button>
+  </div>
+</header>
+
+<section class="band">
+  <div class="tabs" id="tabs" role="group" aria-label="Angezeigte Strategie"></div>
+  <div class="sites" id="sites" role="group" aria-label="Gezeigte Engstelle"></div>
+  <div class="fig" id="road-box"><canvas id="road" aria-label="Fahrbahn vor und an der gewählten Engstelle mit allen Fahrzeugen der gewählten Strategie"></canvas></div>
+  <div class="fig" id="ov-box"><canvas id="ov" aria-label="Übersicht über die ganze Strecke, Fahrzeuge nach Geschwindigkeit eingefärbt"></canvas></div>
+  <div class="legend">
+    <span><i style="background:var(--zipdrv)"></i>Reißverschluss-Fahrer</span>
+    <span><i style="background:var(--early)"></i>Früheinfädler</span>
+    <span><i style="background:var(--late)"></i>Späteinfädler</span>
+    <span><i style="background:#ff2d2d"></i>Bremslicht</span>
+    <span><i style="background:var(--yellow)"></i>Blinker: will einfädeln</span>
+    <span><i style="background:#fff;border:2px solid #d62d20;border-radius:50%;width:14px;height:14px"></i>Tempolimit</span>
+    <span><i style="background:linear-gradient(90deg,#c81d25,#f2a900,#2f7fd8)"></i>Übersicht: 0 → 130 km/h</span>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+</section>
+
+<section class="band grid">
+  <div class="panel">
+    <h2>Szenario</h2>
+    <div class="field"><div class="lab">Schnellwahl</div><div class="presets" id="presets"></div></div>
+    <div class="field"><div class="lab">Fahrstreifen je Richtung</div><div class="seg" id="lanes" role="group" aria-label="Anzahl Fahrstreifen"></div></div>
+    <div class="field"><div class="lab">Gesperrte Fahrstreifen</div><div class="chips" id="closed" role="group" aria-label="Gesperrte Fahrstreifen"></div>
+      <small>Spur 1 ist rechts. Mindestens ein Fahrstreifen bleibt offen. Zuerst endet der Streifen, der am weitesten von den durchgehenden entfernt ist.</small></div>
+    <div class="field"><label for="stagger">Versatz zwischen den Sperrungen <output id="stagger-o"></output></label><input id="stagger" type="range" min="0" max="1500" step="100">
+      <small id="stagger-note">Nach diesem Abstand endet der nächste gesperrte Streifen. 0 m: alle an einer Stelle.</small></div>
+    <div class="field"><div class="lab">Tempolimit in der Baustelle</div><div class="seg" id="limit" role="group" aria-label="Tempolimit in der Baustelle"></div>
+      <small>Mit Trichter in 20er-Stufen ab 400 m vor der Ankündigung bis 300 m vor der ersten Engstelle.</small></div>
+    <div class="field"><label for="demand">Verkehrsstärke <output id="demand-o"></output></label><input id="demand" type="range" min="800" max="7000" step="100"></div>
+    <div class="field"><label for="trucks">LKW-Anteil <output id="trucks-o"></output></label><input id="trucks" type="range" min="0" max="30" step="1"><small>LKW fahren höchstens 90 km/h und bleiben rechts.</small></div>
+    <div class="field"><label for="dev">Anteil Früh- bzw. Späteinfädler <output id="dev-o"></output></label><input id="dev" type="range" min="0" max="60" step="1"><small>Alle anderen fahren nach Reißverschluss. Dieselben Fahrer weichen in „früh“ und „spät“ ab.</small></div>
+    <details>
+      <summary>Fahrverhalten im Detail</summary>
+      <div class="field"><label for="reaction">Reaktionszeit (Mittel) <output id="reaction-o"></output></label><input id="reaction" type="range" min="0.4" max="1.5" step="0.1"></div>
+      <div class="field"><label for="headway">Gewünschte Zeitlücke <output id="headway-o"></output></label><input id="headway" type="range" min="0.9" max="1.8" step="0.1"></div>
+      <div class="field"><label for="zip">Reißverschlusszone <output id="zip-o"></output></label><input id="zip" type="range" min="100" max="400" step="25"><small>Hier beginnen Reißverschluss-Fahrer einzufädeln und der Zielstreifen lässt abwechselnd ein.</small></div>
+      <div class="field"><label for="sign">Ankündigung vor der Sperrung <output id="sign-o"></output></label><input id="sign" type="range" min="500" max="1500" step="100"></div>
+      <div class="field"><label for="coop">Bereitschaft, eine Lücke zu lassen <output id="coop-o"></output></label><input id="coop" type="range" min="30" max="100" step="5"></div>
+      <div class="field"><label for="seed">Zufallsfolge</label><input id="seed" type="number" min="1" max="99999" step="1"> <small>Gleiche Zahl, gleicher Verkehr.</small></div>
+    </details>
+  </div>
+
+  <div>
+    <h2 style="font-size:26px;margin-bottom:4px">Vergleich der drei Strategien</h2>
+    <p class="note" id="cmp-note">Gleitende Werte der letzten 5 Minuten; Zählungen seit Start.</p>
+    <div class="scroll"><table id="cmp"></table></div>
+    <div class="charts">
+      <div class="chart"><h3>Durchfluss an der letzten Engstelle, Fz/h</h3><svg id="ch-flow" role="img" aria-label="Durchfluss über die Zeit je Strategie"></svg></div>
+      <div class="chart"><h3>Staulänge, km</h3><svg id="ch-queue" role="img" aria-label="Staulänge über die Zeit je Strategie"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="band grid2">
+  <div class="tsd">
+    <h3 id="tsd-title">Weg-Zeit-Diagramm</h3>
+    <div class="fig" id="tsd-box"><canvas id="tsd" aria-label="Weg-Zeit-Diagramm der mittleren Geschwindigkeit"></canvas></div>
+    <p class="note">Stauwellen erscheinen als rote Bänder, die gegen die Fahrtrichtung nach unten wandern. Waagerechte Linien: Ankündigung und Ende der gesperrten Streifen.</p>
+  </div>
+  <div class="hist">
+    <h3 id="hist-title">Wo eingefädelt wird</h3>
+    <div id="hist"></div>
+    <p class="note">Abstand vor dem Ende des eigenen Streifens an der gewählten Engstelle, aus den letzten 600 Einfädelvorgängen.</p>
+  </div>
+</section>
+
+<section class="band notes">
+  <h2>Modell und Annahmen</h2>
+  <h3>Fahrzeugfolge und Reaktion</h3>
+  <p>Jedes Fahrzeug folgt dem Enhanced Intelligent Driver Model (IDM mit Constant-Acceleration-Heuristik nach Kesting, Treiber und Helbing 2010). Fahrer entscheiden im Takt ihrer Reaktionszeit (0,6–1,0 s bei Mittel 0,8 s, aus dem Stand das 1,5-Fache) und halten die Beschleunigung bis zur nächsten Entscheidung. Droht ein Auffahren, bremsen sie sofort, physikalisch bis 9 m/s².</p>
+  <h3>Spurgeschwindigkeiten und Tempolimit</h3>
+  <p>Spur 1 90 km/h, Spur 2 110 km/h, ab Spur 3 130 km/h, je Fahrer ±6 % gestreut. Wer die Spur wechselt, übernimmt deren Geschwindigkeit, höchstens die eigene Wunschgeschwindigkeit. LKW fahren höchstens 90 km/h. Mit Tempolimit sinkt die erlaubte Geschwindigkeit in 20er-Stufen (etwa 120 → 100 → 80) und gilt bis zum Ende der Strecke. Fahrer reagieren 60 m vor dem Schild und fahren zwischen 3 % darunter und 15 % darüber, Späteinfädler 5–20 % darüber, LKW bis 6 % darüber.</p>
+  <h3>Versetzte Sperrung</h3>
+  <p>Mehrere gesperrte Streifen enden wie auf Autobahnbaustellen üblich nacheinander: zuerst der, der am weitesten von den durchgehenden Streifen entfernt ist (bei Gleichstand der linke), jeder weitere nach dem eingestellten Versatz. Wer aus dem ersten endenden Streifen kommt, fädelt in den Nachbarstreifen ein, auch wenn der später selbst endet. Alle Sperrungen werden gemeinsam angekündigt.</p>
+  <h3>Spurwechsel</h3>
+  <p>Freiwillige Wechsel folgen MOBIL (Kesting, Treiber, Helbing 2007) mit Rechtsfahrgebot und Mindestzeitlücke 0,5 s. Nach der Ankündigung wechselt niemand mehr freiwillig in einen gesperrten Streifen, außer Späteinfädlern, die am Stau vorbeifahren.</p>
+  <h3>Fahrertypen</h3>
+  <ul>
+    <li><b>Reißverschluss:</b> bleibt im endenden Streifen bis zur Reißverschlusszone und passt dort die Geschwindigkeit an. Fließt der Nachbarstreifen (ab etwa 54 km/h), fädelt er irgendwo in der Zone ein. Im Stau nimmt er vorher nur bequeme Lücken und fädelt sonst erst auf den letzten 60 m abwechselnd ein, wie es §7 Abs. 4 StVO verlangt.</li>
+    <li><b>Früh:</b> will kurz nach der Ankündigung wechseln, bremst dafür auf das Tempo des Zielstreifens ab und sucht eine Lücke. Wer folgt, fährt wieder nach Reißverschluss.</li>
+    <li><b>Spät:</b> fährt bis kurz vor das Ende (etwa 4 s Fahrzeit, mindestens 40 m), bremst spät und kräftig und drängt sich mit kleineren Lücken hinein. Im Stau wechselt er in einen freien Sperrstreifen, um vorbeizufahren. Er hält sich weniger ans Tempolimit, folgt aber mit derselben Zeitlücke wie alle anderen.</li>
+  </ul>
+  <h3>Kooperation</h3>
+  <p>Im Zielstreifen lässt jeder Fahrer höchstens einen Einfädler vor sich, dann ist der Nächste dran. Bei der Standard-Bereitschaft von 90 % tun das am Reißverschlusspunkt 90 % der Fahrer, weiter vorn (also auch für Früheinfädler) 27 %, für Späteinfädler 54 %.</p>
+  <h3>Kennwerte</h3>
+  <p>Der Durchfluss wird an der letzten Engstelle gezählt. Stau ist der längste zusammenhängende Bereich unter 40 km/h vor einer Engstelle. Verlustzeit ist die Fahrzeit minus der Fahrzeit bei freier Fahrt mit eigener Wunschgeschwindigkeit und Tempolimit. Halte zählen jedes Fahrzeug, das vor der letzten Engstelle mindestens einmal stand.</p>
+  <h3>Grenzen</h3>
+  <p>Die Parameter sind plausibel gewählt, nicht an Messdaten kalibriert. Ein gesperrter Streifen endet abrupt an einer Absperrtafel, ohne Verziehung über eine Leitbakenkette. Es gibt keine engeren Fahrstreifen in der Baustelle, keine Anschlussstellen und keine Unfälle. Die erste Engstelle liegt bei km 3, die Strecke reicht 1 km über die letzte hinaus; ein Stau über den Anfang hinaus wird als „vor dem Abschnitt“ gezählt.</p>
+</section>
+
+<script src="sim.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const {Sim, laneKmh, STRATEGIES} = window.MergeSim;
+const NAMES = {zipper: 'Reißverschluss', early: 'Früh einfädeln', late: 'Spät einfädeln'};
+const COL = {zipper: '#3d7be0', early: '#14a3b8', late: '#f0801a'};
+const DRIVER = {zipper: '#e9edf2', early: '#22c3d6', late: '#ff8a1f'};
+const nf = new Intl.NumberFormat('de-DE'), nf1 = new Intl.NumberFormat('de-DE', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const DEF = {lanes: 3, closed: [2], demand: 3400, truckShare: .1, deviators: .15, reaction: .8, headway: 1.2, zipZone: 200, signDist: 1000, coop: .9, seed: 11, stagger: 1000, limit: 80};
+let cfg = {...DEF};
+try { const saved = JSON.parse(localStorage.getItem('einfaedeln-cfg-v2') || 'null'); if (saved && saved.lanes) cfg = {...DEF, ...saved}; } catch (e) {}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let view = 'zipper', site = 0, speed = 2, running = !reduced, sims = null, warm = 0, carry = 0, lastUi = 0, lastFrame = null, effSpeed = 0;
+const WARM = 600;
+
+const PRESETS = [
+  ['Linke Spur zu', {lanes: 3, closed: [2], demand: 3400}],
+  ['Rechte Spur zu (LKW)', {lanes: 3, closed: [0], demand: 3200, truckShare: .15}],
+  ['3 auf 1, versetzt', {lanes: 3, closed: [1, 2], demand: 1500}],
+  ['3 auf 1, gleichzeitig', {lanes: 3, closed: [1, 2], demand: 1500, stagger: 0}],
+  ['4 auf 2, versetzt', {lanes: 4, closed: [2, 3], demand: 3500}],
+  ['2 auf 1', {lanes: 2, closed: [1], demand: 1500}],
+];
+
+function save() { try { localStorage.setItem('einfaedeln-cfg-v2', JSON.stringify(cfg)); } catch (e) {} }
+function restart() {
+  sims = Object.fromEntries(STRATEGIES.map(s => [s, new Sim({...cfg, strategy: s})]));
+  site = Math.min(site, sims.zipper.sites.length - 1);
+  warm = 0; carry = 0; save(); syncControls(); sizeRoad(); updateUi(true);
+}
+let pending = null;
+function changed() { clearTimeout(pending); pending = setTimeout(restart, 250); syncControls(); }
+
+// ---------- Bedienelemente
+const speeds = [1, 2, 5, 10, 30];
+$('speed').innerHTML = speeds.map(s => `<button class="btn" type="button" data-s="${s}">${s}×</button>`).join('');
+$('speed').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { speed = +b.dataset.s; syncControls(); } });
+$('play').addEventListener('click', () => { running = !running; syncControls(); });
+$('restart').addEventListener('click', restart);
+$('tabs').innerHTML = STRATEGIES.map(s => `<button class="tab" type="button" data-v="${s}"><i style="background:${COL[s]}"></i><b>${NAMES[s]}</b><span id="tab-${s}"></span></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; syncControls(); updateUi(true); } });
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg = {...cfg, truckShare: DEF.truckShare, stagger: DEF.stagger, limit: DEF.limit, ...PRESETS[b.dataset.i][1]}; restart(); } });
+const LIMITS = [[0, 'keins'], [120, '120'], [100, '100'], [80, '80'], [60, '60']];
+$('limit').innerHTML = LIMITS.map(([v, t]) => `<button type="button" data-v="${v}">${t}</button>`).join('');
+$('limit').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cfg.limit = +b.dataset.v; changed(); } });
+$('sites').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { site = +b.dataset.i; syncControls(); updateUi(true); } });
+$('lanes').innerHTML = [2, 3, 4, 5].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('');
+$('lanes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cfg.lanes = +b.dataset.n; cfg.closed = cfg.closed.filter(l => l < cfg.lanes);
+  if (!cfg.closed.length) cfg.closed = [cfg.lanes - 1];
+  if (cfg.closed.length >= cfg.lanes) cfg.closed = cfg.closed.slice(0, cfg.lanes - 1);
+  changed();
+});
+$('closed').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const l = +b.dataset.l;
+  cfg.closed = cfg.closed.includes(l) ? cfg.closed.filter(x => x !== l) : [...cfg.closed, l].sort();
+  changed();
+});
+const ranges = [
+  ['demand', 'demand', v => v, v => nf.format(v) + ' Fz/h'],
+  ['trucks', 'truckShare', v => v / 100, v => Math.round(v * 100) + ' %'],
+  ['dev', 'deviators', v => v / 100, v => Math.round(v * 100) + ' %'],
+  ['reaction', 'reaction', v => v, v => nf1.format(v) + ' s'],
+  ['headway', 'headway', v => v, v => nf1.format(v) + ' s'],
+  ['zip', 'zipZone', v => v, v => v + ' m'],
+  ['sign', 'signDist', v => v, v => nf.format(v) + ' m'],
+  ['coop', 'coop', v => v / 100, v => Math.round(v * 100) + ' %'],
+  ['stagger', 'stagger', v => v, v => v ? nf.format(v) + ' m' : '0 m, gleichzeitig'],
+];
+for (const [id, key, from] of ranges) $(id).addEventListener('input', e => { cfg[key] = from(+e.target.value); changed(); });
+$('seed').addEventListener('change', e => { const v = Math.round(+e.target.value); if (v >= 1) { cfg.seed = v; changed(); } });
+
+function syncControls() {
+  $('play').textContent = running ? 'Pause' : 'Weiter';
+  $('play').setAttribute('aria-pressed', String(!running));
+  for (const b of $('speed').children) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b.dataset.v === view));
+  for (const b of $('lanes').children) b.setAttribute('aria-pressed', String(+b.dataset.n === cfg.lanes));
+  const openCount = cfg.lanes - cfg.closed.length, pv = new Sim({...cfg});
+  $('closed').innerHTML = Array.from({length: cfg.lanes}, (_, i) => cfg.lanes - 1 - i).map(l => {
+    const on = cfg.closed.includes(l);
+    return `<button class="chip" type="button" data-l="${l}" aria-pressed="${on}" ${!on && openCount <= 1 ? 'disabled' : ''}>Spur ${l + 1} <span>${laneKmh(l)} km/h</span><em>${on ? 'endet bei km ' + nf1.format(pv.end[l] / 1000) : 'offen'}</em></button>`;
+  }).join('');
+  for (const b of $('limit').children) b.setAttribute('aria-pressed', String(+b.dataset.v === cfg.limit));
+  $('stagger').disabled = cfg.closed.length < 2;
+  $('stagger-note').textContent = cfg.closed.length < 2 ? 'Wirkt erst, wenn mindestens zwei Streifen gesperrt sind.' : 'Nach diesem Abstand endet der nächste gesperrte Streifen. 0 m: alle an einer Stelle.';
+  const sites = sims ? sims.zipper.sites : pv.sites, ref = sims ? sims.zipper : pv;
+  $('sites').hidden = sites.length < 2;
+  $('sites').innerHTML = sites.map((e, i) => `<button type="button" data-i="${i}" aria-pressed="${i === site}">Engstelle ${i + 1} · km ${nf1.format(e / 1000)} · ${endingAt(ref, e)}</button>`).join('');
+  const vals = {demand: cfg.demand, trucks: cfg.truckShare * 100, dev: cfg.deviators * 100, reaction: cfg.reaction, headway: cfg.headway, zip: cfg.zipZone, sign: cfg.signDist, coop: cfg.coop * 100, stagger: cfg.stagger};
+  for (const [id, key, , fmt] of ranges) { $(id).value = vals[id]; $(id + '-o').textContent = fmt(cfg[key]); }
+  $('seed').value = cfg.seed;
+}
+
+function endingAt(sim, e) {
+  const ls = sim.end.map((x, l) => x === e ? 'Spur ' + (l + 1) : null).filter(Boolean);
+  return ls.join(' und ') + (ls.length > 1 ? ' enden' : ' endet');
+}
+
+// ---------- Zeichnen
+const ctxOf = (cv) => {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return {ctx, W, H};
+};
+function sizeRoad() { $('road-box').style.height = (cfg.lanes * 38 + 70) + 'px'; }
+const lerp = (a, b, t) => a + (b - a) * t;
+function speedColor(v) {   // m/s -> Farbe: rot (Stillstand), bernstein, blau (frei)
+  const k = Math.max(0, Math.min(130, v * 3.6));
+  const stops = [[0, [200, 29, 37]], [50, [242, 169, 0]], [125, [47, 127, 216]]];
+  let i = k < 50 ? 0 : 1; const [a, ca] = stops[i], [b, cb] = stops[i + 1], t = Math.min(1, (k - a) / (b - a));
+  return `rgb(${ca.map((c, j) => Math.round(lerp(c, cb[j], t))).join(',')})`;
+}
+
+function dashed(ctx, x0, sx, W, a, b, y, color) {   // weltfeste Strichlinie von x=a bis x=b (m)
+  const pa = Math.max(0, (a - x0) * sx), pb = Math.min(W, (b - x0) * sx), P = 18 * sx;
+  if (pb <= pa) return;
+  ctx.setLineDash([6 * sx, 12 * sx]); ctx.lineDashOffset = (((x0 + pa / sx) * sx) % P + P) % P;
+  ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(pa, y); ctx.lineTo(pb, y); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawRoad(now) {
+  const sim = sims[view], {ctx, W, H} = ctxOf($('road')), n = sim.n, siteX = sim.sites[site];
+  const span = Math.max(220, Math.min(700, W / 1.8)), x0 = siteX - span * 0.74, sx = W / span;
+  const top = 34, bottom = 32, laneH = (H - top - bottom) / n, X = x => (x - x0) * sx;
+  const laneTop = l => top + (n - 1 - l) * laneH, laneY = l => laneTop(l) + laneH / 2;
+  ctx.fillStyle = '#1d2227'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#3a4048'; ctx.fillRect(0, top, W, n * laneH);
+  // gesperrte Bereiche ab dem jeweiligen Ende: schraffiert, Absperrtafel quer zum Streifen
+  for (let l = 0; l < n; l++) {
+    const e = sim.end[l]; if (!isFinite(e) || X(e) > W) continue;
+    const y = laneTop(l), xe = Math.max(X(e), -laneH);
+    ctx.save(); ctx.beginPath(); ctx.rect(xe, y, W - xe, laneH); ctx.clip();
+    ctx.fillStyle = '#f4f4f4'; ctx.fillRect(xe, y, W - xe, laneH); ctx.fillStyle = '#d62d20';
+    const ph = ((X(e) % 18) + 18) % 18;
+    for (let s0 = xe - laneH - 18 + ph; s0 < W; s0 += 18) { ctx.beginPath(); ctx.moveTo(s0, y + laneH); ctx.lineTo(s0 + laneH, y); ctx.lineTo(s0 + laneH + 9, y); ctx.lineTo(s0 + 9, y + laneH); ctx.fill(); }
+    ctx.restore();
+    const xc = X(e);
+    if (xc > -10) {
+      ctx.fillStyle = '#15191e'; ctx.fillRect(xc - 5, y + 2, 7, laneH - 4);
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? '#fff' : '#d62d20'; ctx.fillRect(xc - 4, y + 3 + k * (laneH - 6) / 4, 5, (laneH - 6) / 4); }
+      ctx.fillStyle = '#f2c200'; ctx.beginPath(); ctx.arc(xc - 1.5, y + 3, 2.5, 0, 7); ctx.arc(xc - 1.5, y + laneH - 3, 2.5, 0, 7); ctx.fill();
+    }
+  }
+  // Markierungen: weiß gestrichelt, in der Baustelle gelb; gelbe durchgezogene Linie neben einem gesperrten Bereich
+  ctx.lineWidth = 2; ctx.strokeStyle = '#ffffffcc';
+  ctx.beginPath(); ctx.moveTo(0, top + 1); ctx.lineTo(W, top + 1); ctx.moveTo(0, top + n * laneH - 1); ctx.lineTo(W, top + n * laneH - 1); ctx.stroke();
+  for (let l = 0; l < n - 1; l++) {
+    const y = laneTop(l), lo = Math.min(sim.end[l], sim.end[l + 1]), hi = Math.max(sim.end[l], sim.end[l + 1]);
+    dashed(ctx, x0, sx, W, x0, Math.min(lo, sim.firstEnd), y, '#ffffffb0');
+    if (lo > sim.firstEnd) dashed(ctx, x0, sx, W, sim.firstEnd, lo, y, '#f2c200');
+    if (isFinite(lo)) { const a = Math.max(0, X(lo)), b = Math.min(W, X(hi)); if (b > a) { ctx.strokeStyle = '#f2c200'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); ctx.lineWidth = 2; } }
+  }
+  // Schilder auf dem Randstreifen; wichtigere zuerst, überlappende werden weggelassen
+  ctx.font = '600 13px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  const placed = [];
+  const sign = (x, text) => {
+    const px = X(x); if (px < -200 || px > W) return;
+    const w = ctx.measureText(text).width + 12, bx = Math.min(Math.max(px - w / 2, 2), W - w - 2);
+    if (placed.some(([a, b]) => bx < b + 6 && bx + w > a - 6)) return;
+    placed.push([bx, bx + w]);
+    ctx.fillStyle = '#f2c200'; ctx.fillRect(px - 1, 22, 2, top - 22); ctx.fillRect(bx, 4, w, 20); ctx.fillStyle = '#15191e'; ctx.fillText(text, bx + 6, 14.5);
+  };
+  for (const e of sim.sites) sign(e, endingAt(sim, e));
+  sign(sim.xs, sim.sites.length > 1 ? `Sperrungen ab ${nf.format(sim.p.signDist)} m` : `Sperrung in ${nf.format(sim.p.signDist)} m`);
+  for (const e of sim.sites) sign(e - sim.p.zipZone, `Reißverschluss in ${sim.p.zipZone} m`);
+  // Tempolimit-Schilder am unteren Rand
+  let leftFree = true;
+  for (const st of sim.limSteps) {
+    const px = X(st.x); if (px < -12 || px > W + 12) continue;
+    if (px < 175) leftFree = false;
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d62d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, H - 16, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2;
+    ctx.fillStyle = '#15191e'; ctx.font = '700 11px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(st.kmh), px, H - 15.5); ctx.textAlign = 'left';
+  }
+  // Fahrzeuge
+  const blink = Math.floor(now / 330) % 2 === 0;
+  for (const arr of sim.lanes) for (const v of arr) {
+    const xf = X(v.x), xr = X(v.x - v.len);
+    if (xf < -4 || xr > W + 4) continue;
+    const p = Math.min(1, v.lcT / 2.5), sm = p * p * (3 - 2 * p), y = lerp(laneY(v.lcFrom), laneY(v.lane), sm);
+    const h = Math.max(3, Math.min(laneH * (v.truck ? 0.62 : 0.5), (v.truck ? 2.5 : 1.8) * sx * 1.6)), w = Math.max(4, xf - xr);
+    ctx.fillStyle = v.truck && v.driver === 'zipper' ? '#b9c5d2' : DRIVER[v.driver];
+    ctx.fillRect(xf - w, y - h / 2, w, h);
+    if (v.truck) { ctx.fillStyle = '#00000040'; ctx.fillRect(xf - Math.min(w, 3.5 * sx), y - h / 2, 1, h); }
+    if (v.a < -1) { ctx.fillStyle = v.a < -3 ? '#ff2d2d' : '#c4161c'; const bw = Math.max(2, Math.min(4, w / 3)); ctx.fillRect(xf - w, y - h / 2, bw, 3); ctx.fillRect(xf - w, y + h / 2 - 3, bw, 3); }
+    if (v.wants && blink && v.tgt !== null) { ctx.fillStyle = '#f2c200'; const yy = v.tgt > v.lane ? y - h / 2 - 1 : y + h / 2 - 2; ctx.fillRect(xf - 4, yy, 4, 3); ctx.fillRect(xf - w, yy, 3, 3); }
+  }
+  // Spurbeschriftung und Maßstab
+  ctx.font = '600 12px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  for (let l = 0; l < n; l++) {
+    if (X(sim.end[l]) < 90) continue;   // Streifen ist im ganzen Ausschnitt schon zu Ende
+    const t = `Spur ${l + 1} · ${laneKmh(l)}`; ctx.fillStyle = '#1d2227cc'; ctx.fillRect(4, laneY(l) - 9, ctx.measureText(t).width + 10, 18);
+    ctx.fillStyle = sim.closed[l] ? '#ffb3ad' : '#dfe6ee'; ctx.fillText(t, 9, laneY(l));
+  }
+  const sb = 50 * sx, yb = H - 12;
+  ctx.strokeStyle = '#dfe6ee'; ctx.beginPath(); ctx.moveTo(W - 12 - sb, yb); ctx.lineTo(W - 12, yb); ctx.moveTo(W - 12 - sb, yb - 4); ctx.lineTo(W - 12 - sb, yb + 4); ctx.moveTo(W - 12, yb - 4); ctx.lineTo(W - 12, yb + 4); ctx.stroke();
+  ctx.fillStyle = '#dfe6ee'; ctx.textAlign = 'right'; ctx.fillText('50 m', W - 18 - sb, yb); ctx.textAlign = 'left';
+  if (leftFree) ctx.fillText('Fahrtrichtung →', 10, H - 12);
+}
+
+function drawOverview() {
+  const sim = sims[view], {ctx, W, H} = ctxOf($('ov')), n = sim.n, pad = 6, rowH = (H - 2 * pad - 14) / n, sx = W / sim.L;
+  ctx.fillStyle = '#1d2227'; ctx.fillRect(0, 0, W, H);
+  const siteX = sim.sites[site], span = Math.max(220, Math.min(700, $('road').clientWidth / 1.8));
+  ctx.fillStyle = '#ffffff14'; ctx.fillRect((siteX - span * 0.74) * sx, pad, span * sx, n * rowH);   // Ausschnitt der Detailansicht
+  for (let l = 0; l < n; l++) {
+    const y = pad + (n - 1 - l) * rowH, e = sim.end[l];
+    ctx.fillStyle = '#2c3238'; ctx.fillRect(0, y + 1, Math.min(W, e * sx), rowH - 2);
+    if (isFinite(e)) { ctx.fillStyle = '#d62d2066'; ctx.fillRect(e * sx, y + 1, W - e * sx, rowH - 2); }
+    for (const v of sim.lanes[l]) { ctx.fillStyle = speedColor(v.v); ctx.fillRect(v.x * sx - 1, y + 1, Math.max(2, v.len * sx), rowH - 2); }
+  }
+  ctx.font = '12px Barlow, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+  const marks = [[sim.xs, 'Ankündigung'], ...sim.sites.map((e, i) => [e, sim.sites.length > 1 ? `Engstelle ${i + 1}` : 'Engstelle'])];
+  let right = 34;
+  for (const [x, t] of marks) {
+    ctx.fillStyle = '#f2c200'; ctx.fillRect(x * sx - 1, pad, 2, n * rowH);
+    const w = ctx.measureText(t).width, cx = Math.min(W - 40 - w / 2, Math.max(x * sx, right + w / 2 + 6));
+    if (cx - w / 2 >= right) { ctx.fillStyle = '#c9d2dc'; ctx.fillText(t, cx, H - 3); right = cx + w / 2; }
+  }
+  ctx.fillStyle = '#c9d2dc'; ctx.textAlign = 'left'; ctx.fillText('km 0', 4, H - 3); ctx.textAlign = 'right'; ctx.fillText('km ' + nf.format(sim.L / 1000), W - 4, H - 3); ctx.textAlign = 'left';
+}
+
+function fillGap(col, c) {   // Lücke bis 3 Zellen zwischen zwei belegten Zellen derselben Spalte überbrücken
+  let lo = c - 1, hi = c + 1;
+  while (lo >= 0 && c - lo <= 3 && col[lo] < 0) lo--;
+  while (hi < col.length && hi - c <= 3 && col[hi] < 0) hi++;
+  return lo >= 0 && hi < col.length && col[lo] >= 0 && col[hi] >= 0 ? (col[lo] + col[hi]) / 2 : -1;
+}
+function drawTsd() {
+  const sim = sims[view], {ctx, W, H} = ctxOf($('tsd')), cols = sim.heat.cols, ml = 46, mb = 26, mt = 8, mr = 8;
+  ctx.fillStyle = '#1d2227'; ctx.fillRect(0, 0, W, H);
+  const pw = W - ml - mr, ph = H - mt - mb, nC = 120, cw = pw / nC, cells = sim.heat.cells, ch = ph / cells;
+  cols.forEach((col, i) => {
+    const x = ml + (nC - cols.length + i) * cw;
+    for (let c = 0; c < cells; c++) {
+      // einzelne leere Zellen (kein Fahrzeug im 50-m-Feld) aus den Nachbarn füllen, sonst wirken sie wie Störungen
+      const v = col[c] >= 0 ? col[c] : fillGap(col, c);
+      if (v < 0) continue;
+      ctx.fillStyle = speedColor(v); ctx.fillRect(x, mt + ph - (c + 1) * ch, cw + 0.6, ch + 0.6); }
+  });
+  for (const x of [sim.xs, ...sim.sites]) { ctx.fillStyle = '#f2c200'; ctx.fillRect(ml, mt + ph - x / sim.L * ph, pw, 1); }
+  ctx.font = '12px Barlow, sans-serif'; ctx.fillStyle = '#c9d2dc'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let km = 0; km <= sim.L / 1000; km++) ctx.fillText(km + ' km', ml - 6, mt + ph - km * 1000 / sim.L * ph);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (let m = 0; m <= 20; m += 5) ctx.fillText(m === 20 ? 'jetzt' : `−${20 - m} min`, Math.min(W - 18, ml + m / 20 * pw), H - 6);
+  ctx.textAlign = 'left';
+}
+
+function lineChart(svg, key, scale) {
+  const W = svg.clientWidth, H = svg.clientHeight, ml = 44, mr = 8, mt = 8, mb = 22;
+  const series = STRATEGIES.map(s => sims[s].s.series.filter(p => p.t > 0));
+  const tMax = Math.max(60, ...series.flat().map(p => p.t)), tMin = Math.max(0, tMax - 3600);
+  const vals = series.flat().map(p => p[key] / scale);
+  const top = Math.max(1, ...vals) * 1.1, step = niceStep(top / 4);
+  const X = t => ml + (t - tMin) / (tMax - tMin) * (W - ml - mr), Y = v => mt + (1 - v / top) * (H - mt - mb);
+  let g = '';
+  for (let v = 0; v <= top; v += step) g += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${scale > 1 ? nf1.format(v) : nf.format(v)}</text>`;
+  const mins = Math.round((tMax - tMin) / 60), every = mins > 40 ? 15 : mins > 15 ? 5 : 2;
+  for (let m = Math.ceil(tMin / 60 / every) * every; m * 60 <= tMax; m += every) g += `<text x="${X(m * 60)}" y="${H - 5}" text-anchor="${X(m * 60) > W - 30 ? 'end' : 'middle'}">${m} min</text>`;
+  series.forEach((ser, i) => { const pts = ser.filter(p => p.t >= tMin).map(p => `${X(p.t).toFixed(1)},${Y(p[key] / scale).toFixed(1)}`).join(' '); if (pts) g += `<polyline points="${pts}" fill="none" stroke="${COL[STRATEGIES[i]]}" stroke-width="${STRATEGIES[i] === view ? 3 : 2}" stroke-linejoin="round"/>`; });
+  svg.innerHTML = g;
+}
+function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+
+function updateUi(force) {
+  const ms = Object.fromEntries(STRATEGIES.map(s => [s, sims[s].metrics()]));
+  const t = sims.zipper.t, mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+  $('clock').innerHTML = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}<small>${warm < 1 ? 'Vorlauf läuft …' : running ? `Simulationszeit · ${effSpeed >= speed * 0.95 ? speed : nf1.format(effSpeed)}×` : 'angehalten'}</small>`;
+  for (const s of STRATEGIES) $('tab-' + s).textContent = `Stau ${nf1.format(ms[s].queue / 1000)} km`;
+  const rows = [
+    ['Durchfluss an der letzten Engstelle', 'Fz/h', m => m.flow, v => nf.format(Math.round(v / 10) * 10), 'max'],
+    ['Längster Stau', 'km', m => m.queue / 1000, v => nf1.format(v), 'min'],
+    ['Warten vor dem Abschnitt', 'Fz', m => m.waiting, v => nf.format(v), 'min'],
+    ['Verlustzeit je Fahrzeug', 's', m => m.delay, v => v == null ? '–' : nf.format(Math.round(v)), 'min'],
+    ['Halte bis zum Ende', '% der Fz', m => m.stops * 100, v => nf.format(Math.round(v)), 'min'],
+    ['Bremsungen über 3 m/s²', 'je 1000 Fz', m => m.brake3, v => nf.format(Math.round(v)), 'min'],
+    ['Notbremsungen über 6 m/s²', 'je 1000 Fz', m => m.brake6, v => nf1.format(v), 'min'],
+    ['Erzwungene Einfädelvorgänge', 'seit Start', m => m.forced, v => nf.format(v), 'min'],
+  ];
+  $('cmp').innerHTML = `<thead><tr><th>Kennwert</th>${STRATEGIES.map(s => `<th><i style="background:${COL[s]}"></i>${NAMES[s].replace(' einfädeln', '')}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(([label, unit, get, fmt, best]) => {
+      const vals = STRATEGIES.map(s => get(ms[s])), ok = vals.filter(v => v != null);
+      const b = best === 'max' ? Math.max(...ok) : Math.min(...ok), distinct = ok.some(v => Math.abs(v - b) > Math.abs(b) * 0.03 + 1e-9);
+      return `<tr><td>${label} <small>${unit}</small></td>${vals.map(v => `<td class="${distinct && v === b ? 'best' : ''}">${fmt(v)}</td>`).join('')}</tr>`;
+    }).join('') + '</tbody>';
+  $('cmp-note').textContent = `Gleitende Werte der letzten 5 Minuten, Bremsungen und Halte seit Start. Gelb hinterlegt: bester Wert. ${t < 900 ? 'Die ersten 15 Minuten sind Einschwingphase.' : ''}`;
+  lineChart($('ch-flow'), 'q', 1); lineChart($('ch-queue'), 'queue', 1000);
+  drawTsd();
+  $('tsd-title').textContent = `Weg-Zeit-Diagramm · ${NAMES[view]}`;
+  const sim = sims[view], m = ms[view], bins = [[0, 25], [25, 50], [50, 100], [100, 200], [200, 400], [400, 700], [700, 1500]];
+  const multi = sim.sites.length > 1, merges = multi ? sim.s.merges.filter(x => x.site === site) : sim.s.merges, counts = bins.map(([a, b]) => ['zipper', 'early', 'late'].map(d => merges.filter(x => x.d >= a && x.d < b && x.driver === d).length));
+  const maxC = Math.max(1, ...counts.map(c => c[0] + c[1] + c[2]));
+  $('hist-title').textContent = `Wo eingefädelt wird · ${NAMES[view]}${multi ? ' · Engstelle ' + (site + 1) : ''}`;
+  $('hist').innerHTML = merges.length ? bins.map(([a, b], i) => {
+    const c = counts[i], tot = c[0] + c[1] + c[2];
+    return `<div class="row"><span>${a}–${b === 1500 ? '1000+' : b} m</span><span class="bar">${c.map((k, j) => `<i style="width:${k / maxC * 100}%;background:${j === 0 ? 'var(--zipdrv)' : DRIVER[['zipper', 'early', 'late'][j]]}"></i>`).join('')}</span><span>${tot}</span></div>`;
+  }).join('') : '<p class="note">Noch keine Einfädelvorgänge.</p>';
+  const devName = view === 'early' ? 'Früheinfädler (türkis)' : view === 'late' ? 'Späteinfädler (orange)' : null;
+  const qs = sim.s.queues.length > 1 ? ` (${sim.s.queues.map((q, i) => `Engstelle ${i + 1}: ${nf1.format(q / 1000)} km`).join(', ')})` : '';
+  $('status').textContent = `${NAMES[view]}: ${nf.format(Math.round(m.flow / 10) * 10)} Fz/h an der letzten Engstelle, längster Stau ${nf1.format(m.queue / 1000)} km${qs}, ${nf.format(m.onRoad)} Fahrzeuge im Abschnitt.` +
+    (devName ? ` ${Math.round(cfg.deviators * 100)} % der Fahrer sind ${devName}, alle anderen fahren Reißverschluss.` : ' Alle Fahrer fahren Reißverschluss.');
+}
+
+function frame(now) {
+  const dt = lastFrame == null ? 0 : Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  const t0 = performance.now(), list = STRATEGIES.map(s => sims[s]);
+  if (warm < 1) {
+    while (performance.now() - t0 < 30 && list[0].t < WARM) for (const s of list) s.step();
+    warm = Math.min(1, list[0].t / WARM);
+  } else if (running && dt > 0) {
+    carry += dt * speed / list[0].p.dt;
+    let steps = Math.floor(carry), done = 0; carry -= steps;
+    while (done < steps && performance.now() - t0 < 24) { for (const s of list) s.step(); done++; }
+    if (done < steps) carry = 0;
+    effSpeed = effSpeed * 0.9 + 0.1 * (done * list[0].p.dt / dt);
+  }
+  drawRoad(now); drawOverview();
+  if (now - lastUi > 500 || warm < 1) { lastUi = now; updateUi(); }
+  requestAnimationFrame(frame);
+}
+
+syncControls();
+restart();
+new ResizeObserver(() => { if (sims) { drawRoad(performance.now()); drawOverview(); drawTsd(); lineChart($('ch-flow'), 'q', 1); lineChart($('ch-queue'), 'queue', 1000); } }).observe(document.body);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
