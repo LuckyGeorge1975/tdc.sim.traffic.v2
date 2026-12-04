@@ -4,27 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Einfädeln an der Baustelle</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: technisches Werkzeug für einen Verkehrsplaner, ruhig und exakt
    IDEA Autobahn-Baustelle: blaue Wegweiser-Tafel, gelbe Baustellenmarkierung, rot-weiße Leitbaken
    PICTURE die laufende Fahrbahn mit Fahrzeugen, Bremslichtern und Blinkern, darunter die 4-km-Übersicht
    COLOUR Autobahnblau #1b4f9c als Tafel, Asphalt #3a4048, Baustellengelb #f2c200, Bakenrot #d62d20; Grund weiß / Nacht #111418
-   TYPE Barlow Semi Condensed (Beschilderungscharakter) + Barlow
+   TYPE Systemschrift (keine externen Schriftquellen)
    LAYOUT blaue Kopftafel, Fahrbahn über volle Breite, darunter Regler links und Vergleich rechts; Handy: gestapelt */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#15191e,#e8ecf1);--muted:light-dark(#56606b,#9aa5b1);--line:light-dark(#d9dee4,#2a3138);--panel:light-dark(#f4f6f8,#181d22);--blue:#1b4f9c;--yellow:#f2c200;--red:#d62d20;--zip:#3d7be0;--zipdrv:light-dark(#8d99a6,#e9edf2);--early:#14a3b8;--late:#f0801a}
+:root{--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:light dark;--bg:light-dark(#ffffff,#111418);--ink:light-dark(#15191e,#e8ecf1);--muted:light-dark(#56606b,#9aa5b1);--line:light-dark(#d9dee4,#2a3138);--panel:light-dark(#f4f6f8,#181d22);--blue:#1b4f9c;--yellow:#f2c200;--red:#d62d20;--zip:#3d7be0;--zipdrv:light-dark(#8d99a6,#e9edf2);--early:#14a3b8;--late:#f0801a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+h1,h2,h3{font-family:var(--sans);line-height:1.05;letter-spacing:-.01em;margin:0}
 .tafel{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;border-bottom:4px solid var(--yellow)}
 .tafel h1{font-size:clamp(30px,4.2vw,46px);text-wrap:balance}
 .tafel p{margin:6px 0 0;max-width:62ch;color:#dbe6f7;font-size:16px}
 .run{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.clock{font:600 22px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;min-width:7.2em}
-.clock small{display:block;font:500 13px Barlow,sans-serif;color:#c3d3ec}
+.clock{font:600 22px var(--sans);font-variant-numeric:tabular-nums;min-width:7.2em}
+.clock small{display:block;font:500 13px var(--sans);color:#c3d3ec}
 button,select,input{font:inherit}
 .btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff;cursor:pointer;font-weight:600}
 .btn:hover{background:#ffffff26}.btn[aria-pressed=true]{background:#fff;color:var(--blue)}
@@ -34,7 +32,7 @@ button,select,input{font:inherit}
 .band{padding:18px max(4vw,16px)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .tab{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;display:flex;gap:10px;align-items:center}
-.tab b{font-family:"Barlow Semi Condensed",sans-serif;font-size:18px}
+.tab b{font-family:var(--sans);font-size:18px}
 .tab span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tab i{width:12px;height:12px;border-radius:3px;flex:none}
 .tab[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
@@ -76,14 +74,14 @@ input[type=number]{width:7em;min-height:40px;padding:0 8px;border:1px solid var(
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal}
-thead th{font-family:"Barlow Semi Condensed",sans-serif;font-size:17px}
+thead th{font-family:var(--sans);font-size:17px}
 thead th i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
 td.best{font-weight:700;background:light-dark(#fff1b8,#3d3510)}
 td small,th small{color:var(--muted);font-weight:400}
 .charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
 .chart h3,.tsd h3{font-size:18px;margin-bottom:6px}
 .chart svg{display:block;width:100%;height:170px}
-svg text{font:13px Barlow,sans-serif;fill:var(--muted)}
+svg text{font:13px var(--sans);fill:var(--muted)}
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
 #tsd-box{height:300px}
 .note{color:var(--muted);font-size:14px;margin:6px 0 0}
@@ -207,6 +205,7 @@ a{color:var(--zip)}
 
 <script src="sim.js"></script>
 <script>
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
 {
 const $ = id => document.getElementById(id);
 const {Sim, laneKmh, STRATEGIES} = window.MergeSim;
@@ -362,7 +361,7 @@ function drawRoad(now) {
     if (isFinite(lo)) { const a = Math.max(0, X(lo)), b = Math.min(W, X(hi)); if (b > a) { ctx.strokeStyle = '#f2c200'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); ctx.lineWidth = 2; } }
   }
   // Schilder auf dem Randstreifen; wichtigere zuerst, überlappende werden weggelassen
-  ctx.font = '600 13px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  ctx.font = '600 13px ' + FONT; ctx.textBaseline = 'middle';
   const placed = [];
   const sign = (x, text) => {
     const px = X(x); if (px < -200 || px > W) return;
@@ -380,7 +379,7 @@ function drawRoad(now) {
     const px = X(st.x); if (px < -12 || px > W + 12) continue;
     if (px < 175) leftFree = false;
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d62d20'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, H - 16, 11, 0, 7); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2;
-    ctx.fillStyle = '#15191e'; ctx.font = '700 11px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(st.kmh), px, H - 15.5); ctx.textAlign = 'left';
+    ctx.fillStyle = '#15191e'; ctx.font = '700 11px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(String(st.kmh), px, H - 15.5); ctx.textAlign = 'left';
   }
   // Fahrzeuge
   const blink = Math.floor(now / 330) % 2 === 0;
@@ -396,7 +395,7 @@ function drawRoad(now) {
     if (v.wants && blink && v.tgt !== null) { ctx.fillStyle = '#f2c200'; const yy = v.tgt > v.lane ? y - h / 2 - 1 : y + h / 2 - 2; ctx.fillRect(xf - 4, yy, 4, 3); ctx.fillRect(xf - w, yy, 3, 3); }
   }
   // Spurbeschriftung und Maßstab
-  ctx.font = '600 12px Barlow, sans-serif'; ctx.textBaseline = 'middle';
+  ctx.font = '600 12px ' + FONT; ctx.textBaseline = 'middle';
   for (let l = 0; l < n; l++) {
     if (X(sim.end[l]) < 90) continue;   // Streifen ist im ganzen Ausschnitt schon zu Ende
     const t = `Spur ${l + 1} · ${laneKmh(l)}`; ctx.fillStyle = '#1d2227cc'; ctx.fillRect(4, laneY(l) - 9, ctx.measureText(t).width + 10, 18);
@@ -419,7 +418,7 @@ function drawOverview() {
     if (isFinite(e)) { ctx.fillStyle = '#d62d2066'; ctx.fillRect(e * sx, y + 1, W - e * sx, rowH - 2); }
     for (const v of sim.lanes[l]) { ctx.fillStyle = speedColor(v.v); ctx.fillRect(v.x * sx - 1, y + 1, Math.max(2, v.len * sx), rowH - 2); }
   }
-  ctx.font = '12px Barlow, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+  ctx.font = '12px ' + FONT; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
   const marks = [[sim.xs, 'Ankündigung'], ...sim.sites.map((e, i) => [e, sim.sites.length > 1 ? `Engstelle ${i + 1}` : 'Engstelle'])];
   let right = 34;
   for (const [x, t] of marks) {
@@ -449,7 +448,7 @@ function drawTsd() {
       ctx.fillStyle = speedColor(v); ctx.fillRect(x, mt + ph - (c + 1) * ch, cw + 0.6, ch + 0.6); }
   });
   for (const x of [sim.xs, ...sim.sites]) { ctx.fillStyle = '#f2c200'; ctx.fillRect(ml, mt + ph - x / sim.L * ph, pw, 1); }
-  ctx.font = '12px Barlow, sans-serif'; ctx.fillStyle = '#c9d2dc'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = '12px ' + FONT; ctx.fillStyle = '#c9d2dc'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let km = 0; km <= sim.L / 1000; km++) ctx.fillText(km + ' km', ml - 6, mt + ph - km * 1000 / sim.L * ph);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   for (let m = 0; m <= 20; m += 5) ctx.fillText(m === 20 ? 'jetzt' : `−${20 - m} min`, Math.min(W - 18, ml + m / 20 * pw), H - 6);
